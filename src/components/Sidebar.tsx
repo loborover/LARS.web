@@ -1,9 +1,9 @@
 import React from 'react';
 import { FactoryNode, Feeder, Process, Status } from '@/src/types/logistics';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card';
+import { Badge } from '../../components/ui/badge';
+import { ScrollArea } from '../../components/ui/scroll-area';
+import { Separator } from '../../components/ui/separator';
 import { Box, Activity, Zap, AlertTriangle, Settings, Database, Truck, DollarSign, Clock, MapPin } from 'lucide-react';
 
 interface SidebarProps {
