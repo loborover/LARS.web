@@ -16,6 +16,7 @@ import ImportPage from './pages/ImportPage';
 import AdminPage from './pages/AdminPage';
 import AIChatPage from './pages/AIChatPage';
 import TicketListPage from './pages/TicketListPage';
+import ProfilePage from './pages/ProfilePage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
@@ -42,6 +43,7 @@ export default function App() {
               <Route path="/ai" element={<AIChatPage />} />
               <Route path="/tickets" element={<TicketListPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Route>
           </Route>

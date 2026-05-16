@@ -15,17 +15,33 @@ import {
   Settings,
   ChevronDown,
   ChevronRight,
-  Home
+  Home,
+  PanelLeftClose,
+  PanelLeft,
+  List
 } from 'lucide-react';
+import { BackgroundMonitor } from '../BackgroundMonitor';
+import { SidebarLink } from '../SidebarLink';
+import { SystemStatusBar } from '../SystemStatusBar';
+import React from 'react';
 
 export function AppLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [isAutoReportOpen, setIsAutoReportOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem('sidebar_collapsed') === 'true';
+  });
 
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const toggleSidebar = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    localStorage.setItem('sidebar_collapsed', String(next));
   };
 
   const toggleAutoReport = () => setIsAutoReportOpen(!isAutoReportOpen);
@@ -33,79 +49,99 @@ export function AppLayout() {
   return (
     <div className="flex h-screen bg-gray-50">
       {/* Sidebar for Desktop */}
-      <aside className="hidden md:flex flex-col w-64 bg-gray-900 text-white">
-        <div className="p-4 text-xl font-bold border-b border-gray-800">LARS Platform</div>
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-          <Link to="/dashboard" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <LayoutDashboard size={18} />
-            <span>Dashboard</span>
-          </Link>
-          
-          <div>
-            <button 
-              onClick={toggleAutoReport}
-              className="flex items-center justify-between w-full p-2 rounded hover:bg-gray-800"
-            >
-              <div className="flex items-center space-x-2">
-                <FileText size={18} />
-                <span>AutoReport</span>
-              </div>
-              {isAutoReportOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            
-            {isAutoReportOpen && (
-              <div className="pl-6 mt-1 space-y-1">
-                <Link to="/bom" className="block p-2 rounded hover:bg-gray-800 text-sm">BOM (자재명세서)</Link>
-                <Link to="/dp" className="block p-2 rounded hover:bg-gray-800 text-sm">Daily Plan (일일생산계획)</Link>
-                <Link to="/pl" className="block p-2 rounded hover:bg-gray-800 text-sm">Part List (소요자재목록)</Link>
-                <Link to="/items" className="block p-2 rounded hover:bg-gray-800 text-sm">Item Master (품목마스터)</Link>
-                <Link to="/psi" className="block p-2 rounded hover:bg-gray-800 text-sm">PSI (수급현황)</Link>
-              </div>
-            )}
-          </div>
+      <aside className={`hidden md:flex flex-col bg-gray-900 text-white transition-all duration-200 ${
+        collapsed ? 'w-16' : 'w-64'
+      }`}>
+        {/* 사이드바 헤더 */}
+        <div className={`flex items-center border-b border-gray-800 shrink-0 ${
+          collapsed ? 'justify-center p-3' : 'justify-between p-4'
+        }`}>
+          {!collapsed && <span className="text-xl font-bold truncate tracking-tighter">LARS Platform</span>}
+          <button
+            onClick={toggleSidebar}
+            className="p-1.5 rounded hover:bg-gray-700 text-gray-400 hover:text-white transition-colors shrink-0"
+            title={collapsed ? '메뉴 펼치기' : '메뉴 접기'}
+          >
+            {collapsed ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
 
-          <Link to="/efficiency" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <BarChart3 size={18} />
-            <span>물류효율표</span>
-          </Link>
-          <Link to="/wip" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <Layers size={18} />
-            <span>표준재공표</span>
-          </Link>
-          <Link to="/import" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <Upload size={18} />
-            <span>Import</span>
-          </Link>
-          <Link to="/ai" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <Bot size={18} />
-            <span>AI 어시스턴트</span>
-          </Link>
-          <Link to="/tickets" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-            <Ticket size={18} />
-            <span>티켓 관리</span>
-          </Link>
+        <nav className="flex-1 p-2 space-y-1 overflow-y-auto overflow-x-hidden">
+          <SidebarLink to="/dashboard" icon={LayoutDashboard} label="Dashboard" collapsed={collapsed} />
+          
+          {/* AutoReport 섹션 */}
+          {!collapsed ? (
+            <div>
+              <button 
+                onClick={toggleAutoReport}
+                className="flex items-center justify-between w-full p-2 rounded hover:bg-gray-800 text-gray-400 hover:text-white transition-colors"
+              >
+                <div className="flex items-center space-x-2">
+                  <FileText size={18} />
+                  <span className="text-sm">AutoReport</span>
+                </div>
+                {isAutoReportOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              </button>
+              
+              {isAutoReportOpen && (
+                <div className="space-y-1 mt-1">
+                  <SidebarLink to="/bom"   icon={FileText}      label="BOM"         collapsed={false} indent />
+                  <SidebarLink to="/dp"    icon={ClipboardList}  label="Daily Plan"  collapsed={false} indent />
+                  <SidebarLink to="/pl"    icon={List}          label="Part List"   collapsed={false} indent />
+                  <SidebarLink to="/items" icon={Package}        label="Item Master" collapsed={false} indent />
+                  <SidebarLink to="/psi"   icon={RefreshCw}     label="PSI"         collapsed={false} indent />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="border-t border-gray-700 my-1" />
+              <SidebarLink to="/bom"   icon={FileText}      label="BOM"         collapsed={true} />
+              <SidebarLink to="/dp"    icon={ClipboardList}  label="Daily Plan"  collapsed={true} />
+              <SidebarLink to="/pl"    icon={List}          label="Part List"   collapsed={true} />
+              <SidebarLink to="/items" icon={Package}        label="Item Master" collapsed={true} />
+              <SidebarLink to="/psi"   icon={RefreshCw}     label="PSI"         collapsed={true} />
+              <div className="border-t border-gray-700 my-1" />
+            </div>
+          )}
+
+          <SidebarLink to="/efficiency" icon={BarChart3} label="물류효율표" collapsed={collapsed} />
+          <SidebarLink to="/wip"        icon={Layers}    label="표준재공표" collapsed={collapsed} />
+          <SidebarLink to="/import"     icon={Upload}    label="Import"     collapsed={collapsed} />
+          <SidebarLink to="/ai"         icon={Bot}       label="AI 어시스턴트" collapsed={collapsed} />
+          <SidebarLink to="/tickets"    icon={Ticket}    label="티켓 관리"  collapsed={collapsed} />
+          
           {user?.role === 'admin' && (
-            <Link to="/admin" className="flex items-center space-x-2 p-2 rounded hover:bg-gray-800">
-              <Settings size={18} />
-              <span>관리자</span>
-            </Link>
+            <SidebarLink to="/admin" icon={Settings} label="관리자" collapsed={collapsed} />
           )}
         </nav>
+        <BackgroundMonitor />
+        <SystemStatusBar collapsed={collapsed} />
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
         <header className="bg-white shadow-sm h-16 flex items-center justify-between px-6 shrink-0">
-          <div className="md:hidden font-bold">LARS</div>
+          <div className="md:hidden font-bold text-gray-800">LARS</div>
           <div className="flex-1"></div>
           <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-600">
-              {user?.display_name} ({user?.role})
-            </span>
+            <button
+              onClick={() => navigate('/profile')}
+              className="flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 transition-colors group"
+            >
+              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm group-hover:bg-blue-200 transition-colors">
+                {user?.display_name?.[0]?.toUpperCase() ?? 'U'}
+              </div>
+              <div className="hidden md:flex flex-col items-start leading-tight">
+                <span className="font-semibold text-gray-800 text-sm">{user?.display_name}</span>
+                <span className="text-[10px] text-gray-400 uppercase font-bold tracking-tighter">{user?.role}</span>
+              </div>
+            </button>
+            <div className="h-6 w-px bg-gray-200 mx-2"></div>
             <button 
               onClick={handleLogout}
-              className="text-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-700"
+              className="text-xs font-bold px-3 py-1.5 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 rounded-md text-gray-600 transition-all"
             >
               로그아웃
             </button>

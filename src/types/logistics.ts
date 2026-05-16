@@ -66,3 +66,28 @@ export interface PsiRowFull {
   date_headers: DateHeader[];
   expeditor_name: string | null;
 }
+
+// --- Phase 8 New Types ---
+
+export interface DailyLotView {
+  wo_number: string | null;
+  model_code: string;
+  lot_number: string;
+  daily_qty: number;
+  planned_qty: number;
+  output_qty: number;
+  sort_order: number;
+}
+
+export interface DailyLineView {
+  line_code: string;
+  line_name: string;
+  lots: DailyLotView[];
+  total_daily_qty: number;
+}
+
+export interface DailyPlanViewResponse {
+  date: string;
+  lines: DailyLineView[];
+  total_qty: number;
+}
