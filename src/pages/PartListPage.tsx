@@ -78,7 +78,7 @@ export default function PartListPage() {
                     {item.total_required_qty.toLocaleString()}
                   </TableCell>
                   <TableCell>{item.uom}</TableCell>
-                  <TableCell>{item.vendor_raw}</TableCell>
+                  <TableCell>{item.vendor_name || item.vendor_raw || '-'}</TableCell>
                 </TableRow>
               ))}
               {data.items.length === 0 && (

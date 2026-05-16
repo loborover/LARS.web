@@ -10,8 +10,8 @@ export interface FactoryNode {
   y: number;
   capacity: number;
   currentLoad: number;
-  costPerUnit?: number; // Cost to process one unit at this node
-  processingTime?: number; // Time in seconds to process one unit
+  costPerUnit?: number;
+  processingTime?: number;
 }
 
 export interface Feeder {
@@ -20,10 +20,10 @@ export interface Feeder {
   targetId: string;
   type: FeederType;
   status: Status;
-  speed: number; // units per second
-  load: number; // 0 to 1
-  distance?: number; // Distance in meters
-  costPerMeter?: number; // Cost to move one unit per meter
+  speed: number;
+  load: number;
+  distance?: number;
+  costPerMeter?: number;
 }
 
 export interface Process {
@@ -31,12 +31,38 @@ export interface Process {
   nodeId: string;
   name: string;
   status: Status;
-  throughput: number; // units per hour
-  efficiency: number; // 0 to 1
+  throughput: number;
+  efficiency: number;
 }
 
 export interface FactoryState {
   nodes: FactoryNode[];
   feeders: Feeder[];
   processes: Process[];
+}
+
+// --- Phase 5 New Types ---
+
+export interface DateHeader {
+  label: string;   // "D-Day", "D+1", ...
+  date: string;    // "2026-05-16"
+  week: number;    // ISO week number
+}
+
+export interface PsiRowFull {
+  item_id: number;
+  part_number: string;
+  description: string;
+  level: number;
+  supply_type: string | null;
+  uom: string;
+  vendor_raw: string | null;
+  lower_vendor_raw: string | null;
+  tech_spec: string | null;
+  inventory_qty: number;
+  defect_qty: number;
+  is_picked: boolean;
+  daily_demand: Record<string, number>; // key: "D-Day", "D+1", ...
+  date_headers: DateHeader[];
+  expeditor_name: string | null;
 }

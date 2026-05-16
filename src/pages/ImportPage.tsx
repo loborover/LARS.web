@@ -141,6 +141,42 @@ export default function ImportPage() {
     setErrorMsg('');
   };
 
+  const handleFolderImportBom = async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await apiClient.post('/import/folder/bom');
+      setResults([{
+        status: 'success',
+        source_name: 'BOMDB Folder Import',
+        records_inserted: `${res.data.success} files processed (Skipped: ${res.data.skipped}, Failed: ${res.data.failed})`
+      }]);
+      setStep(3);
+    } catch (e: any) {
+      setErrorMsg(e.response?.data?.detail || e.message || 'BOM 폴더 Import 실패');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFolderImportDp = async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await apiClient.post('/import/folder/dp');
+      setResults([{
+        status: 'success',
+        source_name: 'DPDB Folder Import',
+        records_inserted: `${res.data.success} files processed (Skipped: ${res.data.skipped}, Failed: ${res.data.failed})`
+      }]);
+      setStep(3);
+    } catch (e: any) {
+      setErrorMsg(e.response?.data?.detail || e.message || 'DP 폴더 Import 실패');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const allFinished = fileStatuses.length > 0 && fileStatuses.every(fs => fs.status === 'done' || fs.status === 'error');
   const someSuccess = fileStatuses.some(fs => fs.status === 'done');
 
@@ -231,6 +267,32 @@ export default function ImportPage() {
                 {loading ? '업로드 중...' : '업로드 시작'}
               </Button>
             )}
+          </div>
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="bg-white p-6 rounded shadow space-y-4">
+          <h3 className="font-semibold text-lg border-b pb-2">서버 폴더 Import</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="border p-4 rounded bg-gray-50 flex flex-col justify-between">
+              <div>
+                <h4 className="font-bold text-blue-700 mb-1">BOM 폴더 Import</h4>
+                <p className="text-sm text-gray-500 mb-4">/test/AutoReport/BOMDB 경로의 모든 신규 엑셀 파일을 일괄 처리합니다.</p>
+              </div>
+              <Button onClick={handleFolderImportBom} disabled={loading} className="w-full">
+                {loading ? '스캔 및 Import 중...' : '스캔 및 Import 실행'}
+              </Button>
+            </div>
+            <div className="border p-4 rounded bg-gray-50 flex flex-col justify-between">
+              <div>
+                <h4 className="font-bold text-blue-700 mb-1">DP 폴더 Import</h4>
+                <p className="text-sm text-gray-500 mb-4">/test/AutoReport/DPDB 경로의 모든 신규 DP 엑셀/CSV 파일을 일괄 처리합니다.</p>
+              </div>
+              <Button onClick={handleFolderImportDp} disabled={loading} className="w-full">
+                {loading ? '스캔 및 Import 중...' : '스캔 및 Import 실행'}
+              </Button>
+            </div>
           </div>
         </div>
       )}
