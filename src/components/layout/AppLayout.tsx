@@ -85,28 +85,30 @@ export function AppLayout() {
               
               {isAutoReportOpen && (
                 <div className="space-y-1 mt-1">
-                  <SidebarLink to="/bom"   icon={FileText}      label="BOM"         collapsed={false} indent />
-                  <SidebarLink to="/dp"    icon={ClipboardList}  label="Daily Plan"  collapsed={false} indent />
-                  <SidebarLink to="/pl"    icon={List}          label="Part List"   collapsed={false} indent />
-                  <SidebarLink to="/items" icon={Package}        label="Item Master" collapsed={false} indent />
-                  <SidebarLink to="/psi"   icon={RefreshCw}     label="PSI"         collapsed={false} indent />
+                  <SidebarLink to="/bom"        icon={FileText}      label="BOM"         collapsed={false} indent />
+                  <SidebarLink to="/dp"         icon={ClipboardList} label="Daily Plan"  collapsed={false} indent />
+                  <SidebarLink to="/pl"         icon={List}          label="Part List"   collapsed={false} indent />
+                  <SidebarLink to="/items"      icon={Package}       label="Item Master" collapsed={false} indent />
+                  <SidebarLink to="/psi"        icon={RefreshCw}     label="PSI"         collapsed={false} indent />
+                  <SidebarLink to="/efficiency" icon={BarChart3}     label="물류효율표"  collapsed={false} indent />
+                  <SidebarLink to="/wip"        icon={Layers}        label="표준재공표"  collapsed={false} indent />
                 </div>
               )}
             </div>
           ) : (
             <div className="space-y-1">
               <div className="border-t border-gray-700 my-1" />
-              <SidebarLink to="/bom"   icon={FileText}      label="BOM"         collapsed={true} />
-              <SidebarLink to="/dp"    icon={ClipboardList}  label="Daily Plan"  collapsed={true} />
-              <SidebarLink to="/pl"    icon={List}          label="Part List"   collapsed={true} />
-              <SidebarLink to="/items" icon={Package}        label="Item Master" collapsed={true} />
-              <SidebarLink to="/psi"   icon={RefreshCw}     label="PSI"         collapsed={true} />
+              <SidebarLink to="/bom"        icon={FileText}      label="BOM"         collapsed={true} />
+              <SidebarLink to="/dp"         icon={ClipboardList} label="Daily Plan"  collapsed={true} />
+              <SidebarLink to="/pl"         icon={List}          label="Part List"   collapsed={true} />
+              <SidebarLink to="/items"      icon={Package}       label="Item Master" collapsed={true} />
+              <SidebarLink to="/psi"        icon={RefreshCw}     label="PSI"         collapsed={true} />
+              <SidebarLink to="/efficiency" icon={BarChart3}     label="물류효율표"  collapsed={true} />
+              <SidebarLink to="/wip"        icon={Layers}        label="표준재공표"  collapsed={true} />
               <div className="border-t border-gray-700 my-1" />
             </div>
           )}
 
-          <SidebarLink to="/efficiency" icon={BarChart3} label="물류효율표" collapsed={collapsed} />
-          <SidebarLink to="/wip"        icon={Layers}    label="표준재공표" collapsed={collapsed} />
           <SidebarLink to="/import"     icon={Upload}    label="Import"     collapsed={collapsed} />
           <SidebarLink to="/ai"         icon={Bot}       label="AI 어시스턴트" collapsed={collapsed} />
           <SidebarLink to="/tickets"    icon={Ticket}    label="티켓 관리"  collapsed={collapsed} />

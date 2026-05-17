@@ -125,7 +125,7 @@ export default function BOMListPage() {
                 </thead>
                 <tbody className="divide-y">
                   {groups.map((group) => {
-                    const isMulti = group.variants.length > 1 || group.variants.some(v => v.suffix);
+                    const isMulti = group.variants.length > 1;
                     const isCollapsed = collapsedGroups.has(group.model_code);
 
                     return (

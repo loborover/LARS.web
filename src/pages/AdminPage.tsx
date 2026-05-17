@@ -4,19 +4,19 @@ import { apiClient } from '../api/client';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '../../components/ui/table';
 import { Button } from '../../components/ui/button';
 import { useAuthStore } from '../stores/auth';
-import { User, UserPlus, Shield, Activity, Edit2, Key, Save, X, Phone, Building2, Briefcase } from 'lucide-react';
+import { User, UserPlus, Shield, Activity, Edit2, Key, Save, X, Phone, Building2, Briefcase, Users, MapPin } from 'lucide-react';
 import React from 'react';
 
 export default function AdminPage() {
   const { user } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<'list' | 'create' | 'ai'>('list');
+  const [activeTab, setActiveTab] = useState<'list' | 'create' | 'ai' | 'assign'>('list');
   
   if (user?.role !== 'admin') {
     return <div className="p-8 text-center text-red-600 font-bold">접근 권한 없음 (Admin Only)</div>;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       <div className="flex items-center gap-3 border-b pb-4">
         <div className="p-3 bg-gray-900 rounded-2xl shadow-lg">
           <Shield size={28} className="text-white" />
@@ -30,12 +30,14 @@ export default function AdminPage() {
       <div className="flex bg-white rounded-xl shadow-sm border p-1 w-fit">
         <TabButton active={activeTab === 'list'} onClick={() => setActiveTab('list')} icon={<User size={16} />} label="사용자 목록" />
         <TabButton active={activeTab === 'create'} onClick={() => setActiveTab('create')} icon={<UserPlus size={16} />} label="신규 생성" />
+        <TabButton active={activeTab === 'assign'} onClick={() => setActiveTab('assign')} icon={<Users size={16} />} label="담당 배정" />
         <TabButton active={activeTab === 'ai'} onClick={() => setActiveTab('ai')} icon={<Activity size={16} />} label="AI 설정 및 진단" />
       </div>
 
       <div className="mt-4">
         {activeTab === 'list' && <UserListSection />}
         {activeTab === 'create' && <UserCreateSection onSuccess={() => setActiveTab('list')} />}
+        {activeTab === 'assign' && <AssignmentSection />}
         {activeTab === 'ai' && <AIConfigSection />}
       </div>
     </div>
@@ -94,7 +96,7 @@ function UserListSection() {
     }
   };
 
-  if (isLoading) return <div className="py-20 text-center">로딩 중...</div>;
+  if (isLoading) return <div className="py-20 text-center text-gray-400">로딩 중...</div>;
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
@@ -268,6 +270,283 @@ function UserCreateSection({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
+// ─────────────────────────────────────────────
+// 담당자 배정 섹션 (Task 20-D)
+// ─────────────────────────────────────────────
+
+type ResourceType = 'vendor' | 'line' | 'model';
+
+const RESOURCE_TABS: { key: ResourceType; label: string; desc: string }[] = [
+  { key: 'vendor', label: 'Vendor 배정',  desc: 'Expeditor 담당 협력사 지정' },
+  { key: 'line',   label: '라인 배정',    desc: 'Feeder 담당 생산라인 지정' },
+  { key: 'model',  label: '모델 배정',    desc: 'Planner 담당 모델 지정' },
+];
+
+function AssignmentSection() {
+  const [resType, setResType] = useState<ResourceType>('vendor');
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
+
+  // ── 데이터 쿼리 ────────────────────────────────────────────────────
+
+  const { data: users = [] } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: async () => (await apiClient.get('/admin/users')).data,
+  });
+
+  const { data: assignments = [], refetch: refetchAssignments } = useQuery({
+    queryKey: ['assignments', resType, selectedUserId],
+    queryFn: async () => {
+      if (!selectedUserId) return [];
+      const res = await apiClient.get(`/admin/assignments/user/${selectedUserId}`, {
+        params: { resource_type: resType },
+      });
+      return res.data as { id: number; resource_key: string; resource_name: string }[];
+    },
+    enabled: !!selectedUserId,
+  });
+
+  // resource 목록 (vendor / line / model)
+  const { data: resourceList = [] } = useQuery({
+    queryKey: ['resource-list', resType],
+    queryFn: async () => {
+      if (resType === 'vendor') {
+        const r = await apiClient.get('/admin/vendors');
+        return r.data.filter((v: any) => v.is_active).map((v: any) => ({
+          key: v.code, name: v.name,
+        }));
+      }
+      if (resType === 'line') {
+        const r = await apiClient.get('/admin/lines');
+        return r.data.map((l: any) => ({ key: l.code, name: l.name }));
+      }
+      if (resType === 'model') {
+        const r = await apiClient.get('/bom/models');
+        return r.data.map((m: any) => ({
+          key: m.model_number,
+          name: m.description || m.model_number,
+        }));
+      }
+      return [];
+    },
+  });
+
+  const { data: allAssignments = [] } = useQuery({
+    queryKey: ['assignments-all', resType],
+    queryFn: async () => {
+      const res = await apiClient.get('/admin/assignments', {
+        params: { resource_type: resType },
+      });
+      return res.data as { user_id: number }[];
+    },
+  });
+
+  const assignCountMap = allAssignments.reduce((acc: Record<number, number>, a) => {
+    acc[a.user_id] = (acc[a.user_id] || 0) + 1;
+    return acc;
+  }, {});
+
+  // ── Mutation ────────────────────────────────────────────────────────
+
+  const addMutation = useMutation({
+    mutationFn: async (resource_key: string) =>
+      apiClient.post('/admin/assignments', {
+        user_id: selectedUserId,
+        resource_type: resType,
+        resource_key,
+      }),
+    onSuccess: () => {
+      refetchAssignments();
+      queryClient.invalidateQueries({ queryKey: ['assignments-all', resType] });
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: async (assignmentId: number) =>
+      apiClient.delete(`/admin/assignments/${assignmentId}`),
+    onSuccess: () => {
+      refetchAssignments();
+      queryClient.invalidateQueries({ queryKey: ['assignments-all', resType] });
+    },
+  });
+
+  // ── 리소스 검색 필터 ────────────────────────────────────────────────
+  const assignedKeys = new Set(assignments.map(a => a.resource_key));
+
+  const filteredResources = resourceList.filter(
+    r =>
+      !assignedKeys.has(r.key) &&
+      (r.key.toLowerCase().includes(search.toLowerCase()) ||
+        r.name.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const handleResTypeChange = (t: ResourceType) => {
+    setResType(t);
+    setSelectedUserId(null);
+    setSearch('');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1 bg-white border rounded-xl p-1 w-fit shadow-sm">
+        {RESOURCE_TABS.map(t => (
+          <button
+            key={t.key}
+            onClick={() => handleResTypeChange(t.key)}
+            className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all ${
+              resType === t.key
+                ? 'bg-indigo-600 text-white shadow'
+                : 'text-gray-500 hover:bg-gray-50'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-400 font-medium -mt-2 ml-1">
+        {RESOURCE_TABS.find(t => t.key === resType)?.desc}
+      </p>
+
+      <div className="grid grid-cols-[280px_1fr] gap-4 min-h-[520px]">
+        <div className="bg-white border rounded-2xl shadow-sm overflow-hidden flex flex-col">
+          <div className="px-4 py-3 border-b bg-gray-50">
+            <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider">담당자 선택</p>
+          </div>
+          <div className="overflow-y-auto flex-1">
+            {users.filter((u: any) => u.is_active).map((u: any) => {
+              const cnt = assignCountMap[u.id] || 0;
+              const isSelected = selectedUserId === u.id;
+              return (
+                <button
+                  key={u.id}
+                  onClick={() => { setSelectedUserId(u.id); setSearch(''); }}
+                  className={`w-full flex items-center justify-between px-4 py-3 border-b text-left transition-colors ${
+                    isSelected
+                      ? 'bg-indigo-50 border-l-4 border-l-indigo-500'
+                      : 'hover:bg-gray-50 border-l-4 border-l-transparent'
+                  }`}
+                >
+                  <div>
+                    <div className={`text-sm font-bold ${isSelected ? 'text-indigo-700' : 'text-gray-800'}`}>
+                      {u.display_name}
+                    </div>
+                    <div className="text-[10px] text-gray-400 font-mono">{u.position || u.role}</div>
+                  </div>
+                  {cnt > 0 && (
+                    <span className="text-[10px] font-black bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
+                      {cnt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-white border rounded-2xl shadow-sm overflow-hidden flex flex-col">
+          {!selectedUserId ? (
+            <div className="flex-1 flex items-center justify-center text-gray-300 bg-gray-50/30">
+              <div className="text-center">
+                <MapPin size={40} className="mx-auto mb-2 opacity-30" />
+                <p className="text-sm font-medium">좌측에서 담당자를 선택하세요</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="px-5 py-4 border-b bg-white">
+                <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-3">
+                  현재 배정 ({assignments.length}건)
+                </p>
+                {assignments.length === 0 ? (
+                  <p className="text-xs text-gray-300 italic">배정된 항목이 없습니다.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {assignments.map(a => (
+                      <span
+                        key={a.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-bold text-indigo-700 group transition-all hover:border-indigo-300"
+                      >
+                        <span className="font-mono">{a.resource_key}</span>
+                        {a.resource_name && (
+                          <span className="text-indigo-400 font-normal">· {a.resource_name}</span>
+                        )}
+                        <button
+                          onClick={() => removeMutation.mutate(a.id)}
+                          disabled={removeMutation.isPending}
+                          className="ml-1 text-indigo-300 hover:text-red-500 transition-colors leading-none font-black"
+                          title="배정 삭제"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 flex flex-col min-h-0 px-5 py-4 bg-gray-50/10">
+                <p className="text-[11px] font-black text-gray-400 uppercase tracking-wider mb-2">
+                  추가 배정 가능 목록
+                </p>
+                <div className="relative mb-3">
+                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                   <input
+                    type="text"
+                    placeholder={
+                      resType === 'vendor' ? 'Vendor Code 또는 업체명 검색...'
+                      : resType === 'line' ? '라인 코드 또는 이름 검색...'
+                      : '모델번호 또는 설명 검색...'
+                    }
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 border rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+                  />
+                </div>
+                <div className="overflow-y-auto flex-1 border rounded-xl divide-y bg-white shadow-inner">
+                  {filteredResources.length === 0 ? (
+                    <div className="py-12 text-center text-xs text-gray-300">
+                      {search ? '검색 결과가 없습니다' : '모든 리소스가 이미 배정되었습니다'}
+                    </div>
+                  ) : (
+                    filteredResources.slice(0, 100).map(r => (
+                      <button
+                        key={r.key}
+                        onClick={() => addMutation.mutate(r.key)}
+                        disabled={addMutation.isPending}
+                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-indigo-50 text-left transition-colors group"
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-mono text-xs font-bold text-gray-700 group-hover:text-indigo-700">
+                            {r.key}
+                          </span>
+                          {r.name && r.name !== r.key && (
+                            <span className="text-[10px] text-gray-400 group-hover:text-indigo-400 truncate max-w-[400px]">
+                              {r.name}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-indigo-500 opacity-0 group-hover:opacity-100 font-black uppercase tracking-tighter bg-indigo-50 px-2 py-1 rounded-md border border-indigo-100">
+                          + Assign
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+                {filteredResources.length > 100 && (
+                  <p className="text-[10px] text-gray-400 text-right mt-2 font-medium">
+                     더 많은 리소스가 있습니다. 검색어로 범위를 좁히세요.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AIConfigSection() {
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isTesting, setIsTesting] = useState(false);
@@ -289,7 +568,7 @@ function AIConfigSection() {
     }
   };
 
-  if (isLoading) return <div className="p-8 text-center">AI 설정 로딩 중...</div>;
+  if (isLoading) return <div className="p-8 text-center text-gray-400">AI 설정 로딩 중...</div>;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -337,3 +616,5 @@ function ConfigItem({ label, value, mono, highlight }: { label: string, value?: 
     </div>
   );
 }
+
+import { Search } from 'lucide-react';
