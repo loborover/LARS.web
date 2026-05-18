@@ -18,7 +18,10 @@ import {
   Home,
   PanelLeftClose,
   PanelLeft,
-  List
+  List,
+  Truck,
+  Factory,
+  MapPin,
 } from 'lucide-react';
 import { BackgroundMonitor } from '../BackgroundMonitor';
 import { SidebarLink } from '../SidebarLink';
@@ -29,6 +32,7 @@ export function AppLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [isAutoReportOpen, setIsAutoReportOpen] = useState(true);
+  const [isLogisticsOpen, setIsLogisticsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('sidebar_collapsed') === 'true';
   });
@@ -105,6 +109,37 @@ export function AppLayout() {
               <SidebarLink to="/psi"        icon={RefreshCw}     label="PSI"         collapsed={true} />
               <SidebarLink to="/efficiency" icon={BarChart3}     label="물류효율표"  collapsed={true} />
               <SidebarLink to="/wip"        icon={Layers}        label="표준재공표"  collapsed={true} />
+              <div className="border-t border-gray-700 my-1" />
+            </div>
+          )}
+
+          {/* 물류 섹션 */}
+          {!collapsed ? (
+            <div>
+              <button
+                onClick={() => setIsLogisticsOpen(!isLogisticsOpen)}
+                className="flex items-center justify-between w-full p-2 rounded hover:bg-gray-800 text-gray-400 hover:text-white transition-colors"
+              >
+                <div className="flex items-center space-x-2">
+                  <Truck size={18} />
+                  <span className="text-sm">물류</span>
+                </div>
+                {isLogisticsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              </button>
+              {isLogisticsOpen && (
+                <div className="space-y-1 mt-1">
+                  <SidebarLink to="/logistics"           icon={Truck}    label="물류 현황"   collapsed={false} indent />
+                  <SidebarLink to="/logistics/plant"     icon={Factory}  label="공장 지도"   collapsed={false} indent />
+                  <SidebarLink to="/logistics/suppliers" icon={MapPin}   label="협력사 지도" collapsed={false} indent />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="border-t border-gray-700 my-1" />
+              <SidebarLink to="/logistics"           icon={Truck}   label="물류"        collapsed={true} />
+              <SidebarLink to="/logistics/plant"     icon={Factory} label="공장 지도"   collapsed={true} />
+              <SidebarLink to="/logistics/suppliers" icon={MapPin}  label="협력사 지도" collapsed={true} />
               <div className="border-t border-gray-700 my-1" />
             </div>
           )}

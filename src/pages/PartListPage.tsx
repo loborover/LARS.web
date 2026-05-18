@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../api/client';
 import { Button } from '../../components/ui/button';
@@ -92,6 +92,7 @@ export default function PartListPage() {
     },
     enabled: viewMode === 'lot',
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 
   // ── PSI Matrix 쿼리 ─────────────────────────────────────────────────
@@ -107,6 +108,7 @@ export default function PartListPage() {
     },
     enabled: viewMode === 'psi',
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 
   // ── 요약 컬럼 필터 ───────────────────────────────────────────────────
@@ -209,8 +211,8 @@ export default function PartListPage() {
           {viewMode !== 'summary' && (
             <span className="text-xs text-gray-400">
               {viewMode === 'lot'
-                ? `${lotQuery.data?.rows.length ?? 0} Lots × ${lotQuery.data?.part_columns.length ?? 0} 품번`
-                : `${psiQuery.data?.rows.length ?? 0} 품번 × ${psiQuery.data?.date_columns.length ?? 0} 날짜`}
+                ? (lotQuery.isLoading ? '- Lots × - 품번' : `${lotQuery.data?.rows.length ?? 0} Lots × ${lotQuery.data?.part_columns.length ?? 0} 품번`)
+                : (psiQuery.isLoading ? '- 품번 × - 날짜' : `${psiQuery.data?.rows.length ?? 0} 품번 × ${psiQuery.data?.date_columns.length ?? 0} 날짜`)}
             </span>
           )}
 
@@ -325,7 +327,7 @@ export default function PartListPage() {
       )}
 
       {/* ── 콘텐츠 ───────────────────────────────────────── */}
-      <div className="flex-1 min-h-0 mt-2 overflow-auto">
+      <div className="flex-1 min-h-0 mt-2 overflow-hidden">
         {isLoading ? (
           <div className="flex justify-center py-20">
             <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
@@ -345,10 +347,10 @@ export default function PartListPage() {
 /* ── 요약 테이블 ──────────────────────────────────────────────────────── */
 function SummaryTable({ filtered, filterProps }: { filtered: any[]; filterProps: any }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-      <div className="max-h-[calc(100vh-280px)] overflow-auto">
+    <div className="bg-white rounded-xl shadow-sm border overflow-hidden h-full flex flex-col">
+      <div className="flex-1 min-h-0 overflow-auto">
         <table className="w-full text-sm border-collapse">
-          <thead className="sticky top-0 z-10 shadow-sm">
+          <thead className="sticky top-0 z-10 shadow-sm bg-gray-50">
             <tr>
               <FilterableHeader label="품번"   field="part_number" {...filterProps} className="w-48" />
               <FilterableHeader label="품명"   field="description" {...filterProps} />
@@ -357,7 +359,7 @@ function SummaryTable({ filtered, filterProps }: { filtered: any[]; filterProps:
               <FilterableHeader label="협력사" field="vendor_raw"  {...filterProps} className="w-48" />
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y bg-white">
             {filtered.map((item: any, idx: number) => (
               <tr key={idx} className="hover:bg-blue-50/20 transition-colors">
                 <td className="px-3 py-1.5 font-bold text-blue-600 font-mono text-xs">{item.part_number}</td>
@@ -406,8 +408,8 @@ function LotViewTable({
   const META_LABELS = ['날짜', 'W/O', '모델', '계획수량'];
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-      <div className="overflow-auto max-h-[calc(100vh-280px)]">
+    <div className="bg-white rounded-xl shadow-sm border overflow-hidden h-full flex flex-col">
+      <div className="flex-1 min-h-0 overflow-auto">
         <table className="text-xs border-collapse" style={{ minWidth: `${(META_COLS.length + part_columns.length) * 100}px` }}>
           <thead className="sticky top-0 z-10 bg-gray-50 shadow-sm">
             {/* Row 1: 메타 레이블 + Description */}
@@ -562,8 +564,8 @@ function PsiMatrixTable({ data }: { data?: { date_columns: string[]; rows: any[]
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-      <div className="overflow-auto max-h-[calc(100vh-280px)]">
+    <div className="bg-white rounded-xl shadow-sm border overflow-hidden h-full flex flex-col">
+      <div className="flex-1 min-h-0 overflow-auto">
         <table className="text-xs border-collapse" style={{ minWidth: `${FIXED_WIDTH + date_columns.length * 58}px` }}>
           <thead className="sticky top-0 z-10 bg-gray-50 shadow-sm">
             {/* Row 1: 고정열 헤더 + Week 그룹 */}

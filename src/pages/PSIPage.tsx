@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import qs from 'qs';
 import { apiClient } from '../api/client';
 import { TutorialBox } from '../components/TutorialBox';
 import { PSIMatrixV2 } from '../components/psi/PSIMatrixV2';
 import { PSIRecordsTab } from '../components/psi/PSIRecordsTab';
+import { MultiSelectCombobox } from '../components/MultiSelectCombobox';
 import { Grid3x3, ClipboardList } from 'lucide-react';
 import React from 'react';
 
@@ -17,6 +19,9 @@ export default function PSIPage() {
   const [days, setDays] = useState(7);
   const [expeditorId, setExpeditorId] = useState<string>('all');
   const [supplyType, setSupplyType] = useState<string>('all');
+  const [lineFilter, setLineFilter] = useState<string[]>([]);
+  const [modelFilter, setModelFilter] = useState<string[]>([]);
+  const [woFilter, setWoFilter] = useState<string[]>([]);
 
   // 담당자 목록 (admin API)
   const { data: users = [] } = useQuery({
@@ -24,18 +29,32 @@ export default function PSIPage() {
     queryFn: async () => (await apiClient.get('/admin/users')).data,
   });
 
+  // PSI 필터 선택지 (Line / Model.Suffix / WorkOrder)
+  const { data: filterOptions = { lines: [], models: [], work_orders: [] } } = useQuery({
+    queryKey: ['psi-filter-options'],
+    queryFn: async () => (await apiClient.get('/psi/filter-options')).data,
+    staleTime: 30_000,
+  });
+
   // PSI Matrix V2
   const { data: matrix, isLoading, refetch: refetchMatrix } = useQuery({
-    queryKey: ['psi-matrix-v2', dateFrom, days, expeditorId, supplyType],
+    queryKey: ['psi-matrix-v2', dateFrom, days, expeditorId, supplyType, lineFilter, modelFilter, woFilter],
     queryFn: async () => {
       const params: Record<string, any> = { date_from: dateFrom, days };
       if (expeditorId !== 'all') params.expeditor_user_id = expeditorId;
       if (supplyType !== 'all') params.supply_type = supplyType;
-      const res = await apiClient.get('/psi/matrix-v2', { params });
+      if (lineFilter.length > 0) params.line_codes = lineFilter;
+      if (modelFilter.length > 0) params.model_numbers = modelFilter;
+      if (woFilter.length > 0) params.wo_numbers = woFilter;
+      const res = await apiClient.get('/psi/matrix-v2', {
+        params,
+        paramsSerializer: (p) => qs.stringify(p, { arrayFormat: 'repeat' }),
+      });
       return res.data;
     },
     enabled: viewMode === 'matrix',
     staleTime: 10_000,
+    placeholderData: keepPreviousData,
   });
 
   return (
@@ -128,6 +147,29 @@ export default function PSIPage() {
                 <option value="Supplier">Supplier</option>
               </select>
             </div>
+
+            {/* 다중 선택 필터 */}
+            <MultiSelectCombobox
+              label="Line"
+              options={filterOptions.lines}
+              selected={lineFilter}
+              onChange={setLineFilter}
+              placeholder="전체 라인"
+            />
+            <MultiSelectCombobox
+              label="Model.Suffix"
+              options={filterOptions.models}
+              selected={modelFilter}
+              onChange={setModelFilter}
+              placeholder="전체 모델"
+            />
+            <MultiSelectCombobox
+              label="Work Order"
+              options={filterOptions.work_orders}
+              selected={woFilter}
+              onChange={setWoFilter}
+              placeholder="전체 W/O"
+            />
 
             {/* 요약 */}
             {matrix && (
