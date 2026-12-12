@@ -20,6 +20,7 @@ import ProfilePage from './pages/ProfilePage';
 import LogisticsPage from './pages/LogisticsPage';
 import PlantMapPage from './pages/PlantMapPage';
 import SupplierMapPage from './pages/SupplierMapPage';
+import TrackingPage from './pages/TrackingPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/logistics" element={<LogisticsPage />} />
               <Route path="/logistics/plant" element={<PlantMapPage />} />
               <Route path="/logistics/suppliers" element={<SupplierMapPage />} />
+              <Route path="/logistics/tracking" element={<TrackingPage />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
             </Route>
           </Route>
