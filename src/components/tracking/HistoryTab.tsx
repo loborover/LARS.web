@@ -28,7 +28,7 @@ function EditMovementModal({ m, onClose }: { m: Movement; onClose: () => void })
   const [err, setErr] = useState('');
   const save = useMutation({
     mutationFn: () => trackingApi.updateMovement(m.id, {
-      from_location_id: fromId || undefined, to_location_id: toId,
+      from_location_id: fromId || null, to_location_id: toId,
       departed_at: localInputToIso(departed), arrived_at: arrived ? localInputToIso(arrived) : null,
       carrier: carrier || null, worker: worker || null, note: note || null,
     }),
