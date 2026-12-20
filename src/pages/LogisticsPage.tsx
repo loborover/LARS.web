@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../api/client';
-import { Factory, MapPin, Truck, AlertCircle, Clock, BarChart3 } from 'lucide-react';
+import { Factory, MapPin, Truck, AlertCircle, Clock, BarChart3, Route } from 'lucide-react';
 import React from 'react';
 
 export default function LogisticsPage() {
@@ -48,6 +48,14 @@ export default function LogisticsPage() {
       route: '/logistics/suppliers',
       desc: '협력사 위치 핀 · 이동거리 · 예상 리드타임을 네이버 지도로 확인합니다.',
     },
+    {
+      title: '물류 이동이력',
+      sub: '용기 단위 이동 기록 · 구간 소요시간',
+      icon: Route,
+      color: 'purple',
+      route: '/logistics/tracking',
+      desc: '대차·박스·Hand-Carry·Pallet 등 용기의 위치 간 이동을 기록하고 소요시간을 확인합니다.',
+    },
   ];
 
   const stats = [
@@ -60,10 +68,12 @@ export default function LogisticsPage() {
   const colorMap: Record<string, string> = {
     blue: 'bg-blue-50 border-blue-200 hover:border-blue-400 hover:bg-blue-100',
     green: 'bg-green-50 border-green-200 hover:border-green-400 hover:bg-green-100',
+    purple: 'bg-purple-50 border-purple-200 hover:border-purple-400 hover:bg-purple-100',
   };
   const iconColorMap: Record<string, string> = {
     blue: 'bg-blue-600',
     green: 'bg-green-600',
+    purple: 'bg-purple-600',
   };
 
   return (
@@ -102,7 +112,7 @@ export default function LogisticsPage() {
       </div>
 
       {/* 서비스 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {cards.map(card => {
           const Icon = card.icon;
           return (

@@ -22,6 +22,7 @@ import {
   Truck,
   Factory,
   MapPin,
+  Route,
 } from 'lucide-react';
 import { BackgroundMonitor } from '../BackgroundMonitor';
 import { SidebarLink } from '../SidebarLink';
@@ -131,6 +132,7 @@ export function AppLayout() {
                   <SidebarLink to="/logistics"           icon={Truck}    label="물류 현황"   collapsed={false} indent />
                   <SidebarLink to="/logistics/plant"     icon={Factory}  label="공장 지도"   collapsed={false} indent />
                   <SidebarLink to="/logistics/suppliers" icon={MapPin}   label="협력사 지도" collapsed={false} indent />
+                  <SidebarLink to="/logistics/tracking"  icon={Route}    label="이동이력"    collapsed={false} indent />
                 </div>
               )}
             </div>
@@ -140,6 +142,7 @@ export function AppLayout() {
               <SidebarLink to="/logistics"           icon={Truck}   label="물류"        collapsed={true} />
               <SidebarLink to="/logistics/plant"     icon={Factory} label="공장 지도"   collapsed={true} />
               <SidebarLink to="/logistics/suppliers" icon={MapPin}  label="협력사 지도" collapsed={true} />
+              <SidebarLink to="/logistics/tracking"  icon={Route}   label="이동이력"    collapsed={true} />
               <div className="border-t border-gray-700 my-1" />
             </div>
           )}
